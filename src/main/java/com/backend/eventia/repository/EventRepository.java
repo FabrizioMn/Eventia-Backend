@@ -15,11 +15,13 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     @Query("""
             SELECT DISTINCT e FROM Event e
-            JOIN FETCH e.category
-            JOIN FETCH e.organizer
+            JOIN FETCH e.category c
+            JOIN FETCH e.organizer o
             LEFT JOIN FETCH e.ticketTypes
             WHERE e.active = true
-            AND e.status NOT IN (com.backend.eventia.model.enums.EventStatus.PENDING, com.backend.eventia.model.enums.EventStatus.CANCELLED)
+            AND c.active = true
+            AND o.active = true
+            AND e.status = com.backend.eventia.model.enums.EventStatus.PUBLISHED
             ORDER BY e.date ASC, e.startTime ASC
             """)
     List<Event> findActiveEventsWithDetails();

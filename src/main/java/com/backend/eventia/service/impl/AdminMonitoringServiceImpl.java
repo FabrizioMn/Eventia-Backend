@@ -10,7 +10,6 @@ import com.backend.eventia.model.Category;
 import com.backend.eventia.model.Event;
 import com.backend.eventia.model.Order;
 import com.backend.eventia.model.Ticket;
-import com.backend.eventia.model.TicketType;
 import com.backend.eventia.model.User;
 import com.backend.eventia.model.enums.OrderStatus;
 import com.backend.eventia.model.enums.UserRole;
@@ -84,12 +83,10 @@ public class AdminMonitoringServiceImpl implements AdminMonitoringService {
         KpiMetricDto ticketsKpi = buildKpiMetric(totalTickets, currentMonthTickets, previousMonthTickets);
 
         long totalActiveOrganizers = userRepository.countByRoleAndActiveTrue(UserRole.ORGANIZER);
-        long currentMonthOrganizers = userRepository.countByRoleAndActiveTrueAndCreatedAtBetween(
-                UserRole.ORGANIZER, currentStart, nextStart);
-        long previousMonthOrganizers = userRepository.countByRoleAndActiveTrueAndCreatedAtBetween(
-                UserRole.ORGANIZER, previousStart, currentStart);
+        long previousActiveOrganizers = userRepository.countByRoleAndActiveTrueAndCreatedAtBefore(
+                UserRole.ORGANIZER, currentStart);
         KpiMetricDto organizersKpi = buildKpiMetric(
-                totalActiveOrganizers, currentMonthOrganizers, previousMonthOrganizers);
+                totalActiveOrganizers, totalActiveOrganizers, previousActiveOrganizers);
 
         return new DashboardKpiResponseDto(revenueKpi, ordersKpi, ticketsKpi, organizersKpi);
     }
@@ -145,6 +142,10 @@ public class AdminMonitoringServiceImpl implements AdminMonitoringService {
                 if (createdAt != null && YearMonth.from(createdAt).equals(month)) {
                     issued++;
                 }
+                LocalDateTime redeemedAt = ticket.getRedeemedAt();
+                if (redeemedAt != null && YearMonth.from(redeemedAt).equals(month)) {
+                    redeemed++;
+                }
             }
 
             flow.add(new TicketFlowResponseDto(
@@ -172,23 +173,10 @@ public class AdminMonitoringServiceImpl implements AdminMonitoringService {
                     ? (organizer.getFirstName() + " " + organizer.getLastName()).trim()
                     : "Organizador";
 
-            int soldFromTicketTypes = 0;
-            List<TicketType> ticketTypes = event.getTicketTypes();
-            if (ticketTypes != null) {
-                for (TicketType tt : ticketTypes) {
-                    Integer totalCap = tt.getTotalCapacity();
-                    Integer availableCap = tt.getAvailableCapacity();
-                    if (totalCap != null && availableCap != null) {
-                        soldFromTicketTypes += Math.max(0, totalCap - availableCap);
-                    }
-                }
-            }
-
             Long eventId = event.getId();
-            long soldFromTicketsTable = eventId != null
-                    ? ticketRepository.countTicketsByEventId(eventId)
-                    : 0L;
-            int ticketsSold = Math.max(soldFromTicketTypes, (int) soldFromTicketsTable);
+            int ticketsSold = eventId != null
+                    ? (int) ticketRepository.countTicketsByEventId(eventId)
+                    : 0;
 
             Integer capacity = event.getCapacity();
             int safeCapacity = capacity != null ? capacity : 0;

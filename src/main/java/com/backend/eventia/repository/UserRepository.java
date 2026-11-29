@@ -31,6 +31,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     long countByRoleAndActiveTrue(UserRole role);
 
+    long countByRoleAndActiveTrueAndCreatedAtBefore(UserRole role, LocalDateTime cutoff);
+
     long countByRoleAndActiveTrueAndCreatedAtBetween(UserRole role, LocalDateTime start, LocalDateTime end);
 
     @Query("""
