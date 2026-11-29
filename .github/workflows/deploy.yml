@@ -1,0 +1,49 @@
+name: Build and Deploy Eventia
+
+on:
+    push:
+        branches:
+            - main
+
+jobs:
+    build-and-deploy:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v3
+
+            - name: Login to Docker Hub
+              uses: docker/login-action@v3
+              with:
+                  username: ${{ secrets.DOCKERHUB_USERNAME }}
+                  password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+            - name: Build and push Docker image
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  push: true
+                  tags: |
+                      ${{ secrets.DOCKERHUB_USERNAME }}/eventia-backend:latest
+                      ${{ secrets.DOCKERHUB_USERNAME }}/eventia-backend:${{ github.sha }}
+
+            - name: Deploy to VM via SSH
+              run: |
+                  sudo apt-get update && sudo apt-get install -y sshpass
+                  IMAGE_TAG="${{ secrets.DOCKERHUB_USERNAME }}/eventia-backend:${{ github.sha }}"
+                  sshpass -p "${{ secrets.VM_PASSWORD }}" ssh -o StrictHostKeyChecking=no -p ${{ secrets.VM_PORT }} ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }} "
+                    set -e
+                    cd ${{ secrets.VM_PROJECT_PATH }}
+                    if grep -q '^DOCKER_IMAGE=' .env 2>/dev/null; then
+                      sed -i \"s|^DOCKER_IMAGE=.*|DOCKER_IMAGE=${IMAGE_TAG}|\" .env
+                    else
+                      echo \"DOCKER_IMAGE=${IMAGE_TAG}\" >> .env
+                    fi
+                    docker pull ${IMAGE_TAG}
+                    docker compose up -d --no-deps eventia-backend
+                    docker image prune -f
+                  "
