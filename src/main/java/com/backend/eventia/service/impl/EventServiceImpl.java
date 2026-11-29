@@ -64,7 +64,7 @@ public class EventServiceImpl implements EventService {
                 status, pageable.getPageNumber(), pageable.getPageSize());
 
         Page<Event> events = (status != null)
-                ? eventRepository.findByStatus(status, pageable)
+                ? eventRepository.findByActiveTrueAndStatus(status, pageable)
                 : eventRepository.findAll(pageable);
 
         return events.map(this::toSummaryDto);
