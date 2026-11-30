@@ -1,9 +1,29 @@
+# ==============================================================================
+# Aprovisionamiento de Fuente de Datos (Data Source) - Grafana
+# ==============================================================================
+# Propósito: Conecta automáticamente Grafana con Prometheus al arrancar el
+#            contenedor, evitando configurarlo manualmente desde la interfaz web.
+# Ruta esperada: /etc/grafana/provisioning/datasources/
+# ==============================================================================
+
 apiVersion: 1
 
 datasources:
+  # Nombre visible de la fuente de datos en los paneles de Grafana
   - name: Prometheus
+
+    # Tipo de conector de métricas (en minúsculas)
     type: prometheus
+
+    # Modo de acceso: 'proxy' redirige las consultas a través del backend de Grafana
+    # evitando problemas de CORS y acceso directo del navegador a Prometheus
     access: proxy
+
+    # URL interna del contenedor de Prometheus dentro de la red Docker compartida
     url: http://prometheus:9090
+
+    # Establece esta fuente como predeterminada al crear o importar nuevos dashboards
     isDefault: true
+
+    # Permite editar o inspeccionar los parámetros desde la interfaz web de Grafana
     editable: true
