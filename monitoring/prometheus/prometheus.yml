@@ -1,0 +1,33 @@
+# ==============================================================================
+# Configuración del Recolector de Métricas - Prometheus
+# ==============================================================================
+# Propósito: Define la frecuencia de recolección (scraping) y los destinos
+#            (targets) desde donde Prometheus extrae series temporales de métricas.
+# Ruta esperada: /etc/prometheus/prometheus.yml
+# ==============================================================================
+
+global:
+  # Frecuencia con la que Prometheus consulta las métricas del backend
+  scrape_interval: 5s
+
+  # Frecuencia con la que se evalúan las reglas de registro y alertas
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Tarea de monitoreo para la aplicación Spring Boot
+  - job_name: 'eventia-backend'
+
+    # Ruta del endpoint donde Spring Boot Actuator expone el formato Prometheus
+    metrics_path: '/actuator/prometheus'
+
+    # Intervalo de recolección específico para este job
+    scrape_interval: 5s
+
+    static_configs:
+      # Dirección del backend: 'host.docker.internal' resuelve al host anfitrión
+      # permitiendo que el contenedor acceda al puerto 8080 de la máquina
+      - targets: ['host.docker.internal:8080']
+
+        # Etiquetas adicionales para filtrar las métricas en Grafana
+        labels:
+          application: 'Eventia'

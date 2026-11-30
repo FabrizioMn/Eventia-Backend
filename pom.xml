@@ -121,6 +121,18 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Spring Boot Actuator para métricas y monitoreo de salud -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Micrometer Registry Prometheus para exponer métricas a Prometheus -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
         <!-- Cloudinary SDK para carga y gestión de imágenes -->
         <dependency>
             <groupId>com.cloudinary</groupId>

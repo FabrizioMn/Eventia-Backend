@@ -47,6 +47,8 @@ public class SecurityConfig {
                     // Endpoints públicos
                     http.requestMatchers("/auth/login", "/auth/register").permitAll();
                     http.requestMatchers("/error").permitAll();
+                    // Endpoints de observabilidad y métricas (Actuator + Prometheus)
+                    http.requestMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll();
                     // El handshake es público; la autenticación real ocurre en el frame STOMP CONNECT.
                     http.requestMatchers("/ws-eventia/**").permitAll();
                     if (isDevProfileActive()) {
