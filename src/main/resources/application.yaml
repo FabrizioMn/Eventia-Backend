@@ -39,6 +39,37 @@ cloudinary:
   api-key: ${CLOUDINARY_API_KEY:}
   api-secret: ${CLOUDINARY_API_SECRET:}
 
+# ==============================================================================
+# Configuración de Observabilidad y Métricas - Spring Boot Actuator
+# ===============================================================================
+# Propósito: Expone endpoints de salud, telemetría y formato estándar Micrometer
+#            para que herramientas externas puedan monitorear la aplicación.
+# ==============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        # Expone vía HTTP los endpoints de salud, metadatos, métricas y formato Prometheus
+        include: health, info, metrics, prometheus
+  endpoint:
+    health:
+      # Muestra el detalle completo de cada componente (DB, disco, liveness/readiness)
+      show-details: always
+      # Habilita sondas liveness y readiness compatibles con orquestadores (K8s/Docker)
+      probes:
+        enabled: true
+    prometheus:
+      # Habilita el endpoint /actuator/prometheus para recolección externa
+      enabled: true
+  metrics:
+    tags:
+      # Etiqueta dimensional aplicada a todas las métricas para identificar la app
+      application: ${spring.application.name:Eventia}
+    distribution:
+      percentiles-histogram:
+        # Genera histogramas de percentiles (p50, p95, p99) para latencias HTTP
+        http.server.requests: true
+
 logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
