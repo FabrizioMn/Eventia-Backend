@@ -15,3 +15,13 @@ spring:
 security:
   jwt:
     key-private: ${JWT_SECRET}
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level %-22logger{1} - %msg%n"
+  level:
+    root: WARN
+    com.backend.eventia: INFO
+    org.springframework.web.socket.config.WebSocketMessageBrokerStats: ERROR
+    org.apache.coyote.http11.Http11Processor: ERROR
+    org.hibernate.SQL: "OFF"
