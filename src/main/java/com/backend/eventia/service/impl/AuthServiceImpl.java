@@ -148,21 +148,15 @@ public class AuthServiceImpl implements AuthService {
             user.setPassword(passwordEncoder.encode(request.newPassword()));
         }
 
-        if (request.email() != null && !request.email().isBlank()) {
-            String newEmail = request.email().trim().toLowerCase();
-            if (!newEmail.equals(user.getEmail()) && userRepository.existsByEmail(newEmail)) {
-                throw new DuplicateResourceException("El email ya esta registrado");
-            }
-            user.setEmail(newEmail);
-        }
         if (request.firstName() != null && !request.firstName().isBlank()) {
             user.setFirstName(request.firstName().trim());
         }
         if (request.lastName() != null && !request.lastName().isBlank()) {
             user.setLastName(request.lastName().trim());
         }
-        if (request.cellphone() != null && !request.cellphone().isBlank()) {
-            user.setCellphone(request.cellphone().trim());
+        if (request.cellphone() != null) {
+            String cellphone = request.cellphone().trim();
+            user.setCellphone(cellphone.isEmpty() ? null : cellphone);
         }
 
         userRepository.save(user);
