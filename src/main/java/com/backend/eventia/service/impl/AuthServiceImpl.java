@@ -74,11 +74,16 @@ public class AuthServiceImpl implements AuthService {
             throw new DuplicateResourceException("El DNI ya esta registrado");
         }
 
+        String cellphone = request.cellphone() != null && !request.cellphone().isBlank()
+                ? request.cellphone().trim()
+                : null;
+
         User user = User.builder()
                 .firstName(request.firstName())
                 .lastName(request.lastName())
                 .dni(request.dni())
                 .email(email)
+                .cellphone(cellphone)
                 .password(passwordEncoder.encode(request.password()))
                 .role(UserRole.USER)
                 .build();
@@ -120,7 +125,9 @@ public class AuthServiceImpl implements AuthService {
                 user.getFirstName(),
                 user.getLastName(),
                 user.getEmail(),
-                user.getRole().name()
+                user.getRole().name(),
+                user.getDni(),
+                user.getCellphone()
         );
     }
 
