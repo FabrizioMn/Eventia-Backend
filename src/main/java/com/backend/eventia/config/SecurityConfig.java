@@ -62,6 +62,7 @@ public class SecurityConfig {
 
                     // Órdenes y tickets del usuario autenticado
                     http.requestMatchers(HttpMethod.POST, "/api/orders").authenticated();
+                    http.requestMatchers(HttpMethod.POST, "/api/orders/*/refund").authenticated();
                     http.requestMatchers(HttpMethod.GET, "/api/tickets/my").authenticated();
 
                     // Escritura de eventos

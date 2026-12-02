@@ -3,6 +3,7 @@ package com.backend.eventia.service.impl;
 import com.backend.eventia.dto.order.OrderRequestDto;
 import com.backend.eventia.dto.order.OrderResponseDto;
 import com.backend.eventia.dto.ticket.TicketResponseDto;
+import com.backend.eventia.exception.ConflictException;
 import com.backend.eventia.exception.ResourceNotFoundException;
 import com.backend.eventia.model.*;
 import com.backend.eventia.model.enums.EventStatus;
@@ -130,6 +131,64 @@ public class TicketServiceImpl implements TicketService {
         log.info("[Ticket] Compra creada id={} usuario='{}' total={} entradas={}",
                 saved.getId(), userEmail, totalAmount, totalQuantity);
 
+        return toOrderDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public OrderResponseDto refund(Long orderId, String userEmail) {
+        log.info("[Ticket] Reembolso solicitado ordenId={} por usuario='{}'", orderId, userEmail);
+
+        User user = getUserOrThrow(userEmail);
+
+        Order order = orderRepository.findWithLockById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No se encontró la orden con el id: " + orderId));
+
+        if (order.getUser() == null || !order.getUser().getId().equals(user.getId())) {
+            throw new ResourceNotFoundException("No se encontró la orden con el id: " + orderId);
+        }
+
+        if (order.getPaymentStatus() != OrderStatus.PAID) {
+            throw new ConflictException("La orden ya fue reembolsada o no es elegible para reembolso");
+        }
+
+        List<OrderDetail> details = order.getOrderDetails().stream()
+                .sorted(Comparator.comparing(detail -> detail.getTicketType().getId()))
+                .toList();
+
+        LocalDateTime now = LocalDateTime.now();
+
+        for (OrderDetail detail : details) {
+            TicketType ticketType = ticketTypeRepository.findByIdForUpdate(detail.getTicketType().getId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "No se encontró la tarifa con el id: " + detail.getTicketType().getId()));
+
+            Event event = ticketType.getEvent();
+            if (event == null
+                    || !LocalDateTime.of(event.getDate(), event.getStartTime()).isAfter(now)) {
+                throw new IllegalStateException(
+                        "No se puede reembolsar una compra cuyo evento ya comenzó");
+            }
+
+            for (Ticket ticket : detail.getTickets()) {
+                if (ticket.getRedeemedAt() != null) {
+                    throw new IllegalStateException(
+                            "No se puede reembolsar una compra con entradas ya utilizadas");
+                }
+            }
+
+            int restored = ticketType.getAvailableCapacity() + detail.getQuantity();
+            ticketType.setAvailableCapacity(Math.min(ticketType.getTotalCapacity(), restored));
+
+            for (Ticket ticket : detail.getTickets()) {
+                ticket.setStatus(TicketStatus.CANCELLED);
+            }
+        }
+
+        order.setPaymentStatus(OrderStatus.REFUNDED);
+        Order saved = orderRepository.save(order);
+        log.info("[Ticket] Reembolso completado ordenId={} usuario='{}'", saved.getId(), userEmail);
         return toOrderDto(saved);
     }
 

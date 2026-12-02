@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,6 +31,16 @@ public class TicketController {
 
         OrderResponseDto response = ticketService.purchase(request, authentication.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/api/orders/{id}/refund")
+    public ResponseEntity<OrderResponseDto> refund(
+            @PathVariable Long id,
+            Authentication authentication) {
+        log.info("[TicketController] POST /api/orders/{}/refund - usuario='{}'", id, authentication.getName());
+
+        OrderResponseDto response = ticketService.refund(id, authentication.getName());
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/api/tickets/my")

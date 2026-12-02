@@ -10,5 +10,7 @@ public interface TicketService {
 
     OrderResponseDto purchase(OrderRequestDto requestDto, String userEmail);
 
+    OrderResponseDto refund(Long orderId, String userEmail);
+
     List<TicketResponseDto> findMyTickets(String userEmail);
 }
