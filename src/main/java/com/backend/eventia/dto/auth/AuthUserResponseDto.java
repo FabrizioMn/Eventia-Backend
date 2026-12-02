@@ -6,6 +6,8 @@ public record AuthUserResponseDto(
         String firstName,
         String lastName,
         String email,
-        String role
+        String role,
+        String dni,
+        String cellphone
 ) {
 }
